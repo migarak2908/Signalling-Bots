@@ -31,6 +31,7 @@ dt = 0.01. The signal check repeats the test with the signaller's colour inputs 
 | `--extra N` | N neurons without a sensor, after the proximity neuron |
 | `--full-input` | every sensor feeds every neuron through its own weight |
 | `--motor pair` | two added motor neurons, velocity = right - left |
+| `--no-motor-input` | with `--full-input` and `--motor pair`: the sensors feed every neuron except the two motor neurons |
 | `--plastic` | Hebbian weight changes within a trial, with evolved rule genes eta, A, B, C, D |
 | `--init 0.3` | starting weight, bias and input weight genes drawn from [-0.3, 0.3]; time constants keep the full range |
 | `--centre` | starting biases are centre-crossing, theta_i = -sum_j w_ji / 2 |

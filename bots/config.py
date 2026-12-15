@@ -29,6 +29,7 @@ class Config:
     param_range: tuple[float, float] = (-10.0, 10.0)  # weights, biases and input weights
     tau_range: tuple[float, float] = (0.5, 10.0)
     full_input: bool = False  # every sensor feeds every neuron
+    motor_input: bool = True  # with full_input and pair motors: sensors also feed the motor neurons
     plastic: bool = False  # Hebbian weight changes within a trial, rule genes eta, A, B, C, D
 
     # Evolution
@@ -73,7 +74,12 @@ class Config:
 
     @property
     def n_input_weights(self) -> int:
-        return self.n_inputs * self.n_neurons if self.full_input else self.n_inputs
+        return self.n_inputs * self.n_fed if self.full_input else self.n_inputs
+
+    @property
+    def n_fed(self) -> int:
+        """Neurons that get sensor input with full_input: all, or all but the motor neurons."""
+        return self.n_neurons - (0 if self.motor_input else self.n_motors)
 
     @property
     def genome_size(self) -> int:

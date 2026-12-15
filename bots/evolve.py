@@ -97,6 +97,7 @@ def run_folder(cfg: Config) -> str:
     options = {
         "pair": cfg.motor == "pair",
         "fullinput": cfg.full_input,
+        "nomotorinput": not cfg.motor_input,
         "plastic": cfg.plastic,
         f"init{cfg.init_range:g}": cfg.init_range != 1.0,
         "centre": cfg.centre,
@@ -118,6 +119,7 @@ if __name__ == "__main__":
     parser.add_argument("--colours", type=int, choices=[2, 3], default=Config.n_colours)
     parser.add_argument("--extra", type=int, default=Config.n_extra)
     parser.add_argument("--full-input", action="store_true")
+    parser.add_argument("--no-motor-input", action="store_true")
     parser.add_argument("--motor", choices=["single", "pair"], default=Config.motor)
     parser.add_argument("--plastic", action="store_true")
     parser.add_argument("--init", type=float, default=Config.init_range)
@@ -125,10 +127,13 @@ if __name__ == "__main__":
     parser.add_argument("--seeds", type=int, nargs="+", default=[0])
     parser.add_argument("--generations", type=int, default=Config.generations)
     args = parser.parse_args()
+    if args.no_motor_input and not (args.full_input and args.motor == "pair"):
+        parser.error("--no-motor-input needs --full-input and --motor pair")
     cfg = Config(
         n_colours=args.colours,
         n_extra=args.extra,
         full_input=args.full_input,
+        motor_input=not args.no_motor_input,
         motor=args.motor,
         plastic=args.plastic,
         init_range=args.init,
