@@ -35,8 +35,8 @@ dt = 0.01. The signal check repeats the test with the signaller's colour inputs 
 | `--init 0.3` | starting weight, bias and input weight genes drawn from [-0.3, 0.3]; time constants keep the full range |
 | `--centre` | starting biases are centre-crossing, theta_i = -sum_j w_ji / 2 |
 
-Runs are saved to `results/<colours>col_n<neurons>_<options>/s<seed>_g<generations>/`, e.g.
-`results/2col_n5_pair_fullinput/s0_g5000/`.
+Runs are saved to `results/<colours>col/n<neurons>/<options>/s<seed>_g<generations>/`, e.g.
+`results/2col/n5/pair_fullinput/s0_g5000/`. Runs with no options go in `base/`.
 
 ## Running
 
@@ -46,12 +46,12 @@ On Colab, in a new notebook:
 !git clone https://github.com/migarak2908/Signalling-Bots
 %cd Signalling-Bots
 %run bots/evolve.py --colours 2 --motor pair --full-input --seeds 0 1 2 3 4 5 6 7 8 9
-%run bots/summarize.py 2col_n5_pair_fullinput
-%run bots/compare.py 2col_n5_pair_fullinput 2col_n5_pair_plastic --out compare.png
+%run bots/summarize.py 2col/n5/pair_fullinput
+%run bots/compare.py 2col/n5/pair_fullinput 2col/n5/pair_plastic --out comparisons/compare.png
 ```
 
 `summarize.py` prints held-out success per seed and colour for one results folder. `compare.py` plots, for several folders side
-by side, the held-out success on each seed's worse colour and the training fitness of every seed, saved to `results/`.
+by side, the held-out success on each seed's worse colour and the training fitness of every seed, saved under `results/`.
 
 After `git pull` in the same session, clear the cached modules before the next `%run`:
 
