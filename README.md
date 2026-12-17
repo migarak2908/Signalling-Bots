@@ -35,6 +35,7 @@ dt = 0.01. The signal check repeats the test with the signaller's colour inputs 
 | `--plastic` | Hebbian weight changes within a trial, with evolved rule genes eta, A, B, C, D |
 | `--init 0.3` | starting weight, bias and input weight genes drawn from [-0.3, 0.3]; time constants keep the full range |
 | `--centre` | starting biases are centre-crossing, theta_i = -sum_j w_ji / 2 |
+| `--curriculum 1500` | 3 colours only: the first 1500 generations have only red and green in the world, then all 3. At the switch the blue input weights are set to 0. The best genome after stage 1 is saved in `stage1/` |
 
 Runs are saved to `results/<colours>col/n<neurons>/<options>/s<seed>_g<generations>/`, e.g.
 `results/2col/n5/pair_fullinput/s0_g5000/`. Runs with no options go in `base/`.

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 class Config:
     # World
     n_colours: int = 3
+    world_colours: int | None = None  # colours with a landmark and a target; None means all n_colours
     signal_zone: tuple[float, float] = (0.0, 1.0)
     target_zone: tuple[float, float] = (2.0, 3.0)
     min_gap: float = 0.3
@@ -40,6 +41,7 @@ class Config:
     layouts_per_order: int = 10
     init_range: float = 1.0  # starting weight, bias and input weight genes are drawn from [-init_range, init_range]
     centre: bool = False  # starting biases are centre-crossing: theta_i = -sum_j w_ji / 2
+    curriculum: int = 0  # generations with only 2 colours in the world, before the rest with all n_colours
 
     # Testing
     test_layouts: int = 100
@@ -54,6 +56,10 @@ class Config:
     @property
     def score_steps(self) -> int:
         return round(self.score_time / self.dt)
+
+    @property
+    def n_world(self) -> int:
+        return self.world_colours or self.n_colours
 
     @property
     def n_inputs(self) -> int:

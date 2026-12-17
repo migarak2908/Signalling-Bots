@@ -39,9 +39,9 @@ def trial(
 def all_trials(
     genome: jax.Array, layouts: jax.Array, cfg: Config, hide_colour: bool = False, last: int | None = None
 ) -> jax.Array:
-    """Every layout with every target colour. Shape (n_layouts, n_colours, steps, 2)."""
+    """Every layout with every target colour in the world. Shape (n_layouts, n_world, steps, 2)."""
     def run(landmark_x, colour):
         return trial(genome, landmark_x, colour, cfg, hide_colour, last)
 
-    colours = jnp.arange(cfg.n_colours)
+    colours = jnp.arange(cfg.n_world)
     return jax.vmap(jax.vmap(run, (None, 0)), (0, None))(layouts, colours)

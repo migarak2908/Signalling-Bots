@@ -34,7 +34,7 @@ def plot_trajectories(out: Path, genome: jax.Array, cfg: Config, n_layouts: int 
     time = np.arange(cfg.n_steps + 1) * cfg.dt
     starts = [cfg.signaller_start, cfg.receiver_start]
 
-    n_cols = cfg.n_colours
+    n_cols = cfg.n_world
     fig, axes = plt.subplots(n_layouts, n_cols, figsize=(4 * n_cols, 2.2 * n_layouts), sharex=True, sharey=True)
     for i in range(n_layouts):
         for c in range(n_cols):
