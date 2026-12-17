@@ -102,7 +102,8 @@ def run_folder(cfg: Config) -> str:
         f"init{cfg.init_range:g}": cfg.init_range != 1.0,
         "centre": cfg.centre,
     }
-    return f"{cfg.n_colours}col_n{cfg.n_neurons}" + "".join(f"_{name}" for name, on in options.items() if on)
+    names = [name for name, on in options.items() if on]
+    return f"{cfg.n_colours}col/n{cfg.n_neurons}/" + ("_".join(names) or "base")
 
 
 def main(cfg: Config, seeds: list[int]):
