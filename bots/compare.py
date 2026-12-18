@@ -1,4 +1,6 @@
-"""%run bots/compare.py 2col_n5_pair_fullinput 2col_n5_pair_plastic --out compare.png
+"""%run bots/compare.py 2col/n5/pair_fullinput 2col/n5/pair_plastic --out comparisons/compare.png
+
+Add /g8000 to a folder to keep only its runs with 8000 generations, e.g. 3col/n6/pair_fullinput_plastic/g8000.
 
 Top: held-out success on each seed's worse colour, one column per results folder.
 Bottom: best training fitness over generations, one panel per folder, one line per seed."""
@@ -10,19 +12,21 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from bots.summarize import run_dirs
+
 SOLVED = 0.9
 SMOOTH = 50
 BLUE = "#2a6fdb"
 
 
 def worst_colour(folder: str) -> np.ndarray:
-    runs = [json.loads(p.read_text()) for p in Path("results", folder).glob("s*/results.json")]
+    runs = [json.loads((run / "results.json").read_text()) for run in run_dirs(folder)]
     return np.array([min(r["success"]) for r in runs])
 
 
 def best_fitness(folder: str) -> np.ndarray:
     window = np.ones(SMOOTH) / SMOOTH
-    histories = Path("results", folder).glob("s*/history.npz")
+    histories = [run / "history.npz" for run in run_dirs(folder)]
     return np.stack([np.convolve(np.load(p)["best"], window, mode="valid") for p in histories])
 
 

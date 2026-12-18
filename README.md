@@ -55,6 +55,7 @@ On Colab, in a new notebook:
 
 `summarize.py` prints held-out success per seed and colour for one results folder. `compare.py` plots, for several folders side
 by side, the held-out success on each seed's worse colour and the training fitness of every seed, saved under `results/`.
+For either, end a folder with `/g8000` to use only its runs with 8000 generations, e.g. `3col/n6/pair_fullinput_plastic/g8000`.
 
 After `git pull` in the same session, clear the cached modules before the next `%run`:
 

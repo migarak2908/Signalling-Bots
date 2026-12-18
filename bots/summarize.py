@@ -1,6 +1,9 @@
-"""%run bots/summarize.py 2col_n5_pair_fullinput"""
+"""%run bots/summarize.py 2col/n5/pair_fullinput
+
+Add /g8000 to the folder to keep only the runs with 8000 generations, e.g. 3col/n6/pair_fullinput_plastic/g8000."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -9,13 +12,20 @@ SOLVED = 0.9
 TESTS = {"success": "normal", "success_small_dt": "dt = 0.01", "success_no_signal": "no signal"}
 
 
-def seed_of(path: Path) -> int:
-    return int(path.parent.name.split("_")[0][1:])
+def seed_of(run: Path) -> int:
+    return int(run.name.split("_")[0][1:])
+
+
+def run_dirs(folder: str) -> list[Path]:
+    """The seed folders in results/<folder>, by seed. A last part like g8000 keeps only runs of that many generations."""
+    path, pattern = Path("results", folder), "s*"
+    if re.fullmatch(r"g\d+", path.name):
+        path, pattern = path.parent, f"s*_{path.name}"
+    return sorted((run for run in path.glob(pattern) if (run / "results.json").exists()), key=seed_of)
 
 
 def main(folder: str):
-    paths = sorted(Path("results", folder).glob("s*/results.json"), key=seed_of)
-    runs = [(seed_of(p), json.loads(p.read_text())) for p in paths]
+    runs = [(seed_of(run), json.loads((run / "results.json").read_text())) for run in run_dirs(folder)]
     colours = COLOURS[: len(runs[0][1]["success"])]
     width = 7 * len(colours) + 3
 
