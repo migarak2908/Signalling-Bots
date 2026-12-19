@@ -8,12 +8,36 @@ from bots.env import random_layouts
 from bots.rollout import all_trials
 
 
-def score(positions: jax.Array, landmark_x: jax.Array, colour: jax.Array, cfg: Config) -> jax.Array:
-    rec_x = positions[-cfg.score_steps:, 1]
-    distances = jnp.abs(rec_x[:, None] - landmark_x)
+def landmark_distances(positions: jax.Array, landmark_x: jax.Array, cfg: Config) -> jax.Array:
+    """The receiver's distance to each landmark over the last score_steps steps, shape (score_steps, n_colours)."""
+    return jnp.abs(positions[-cfg.score_steps:, 1, None] - landmark_x)
+
+
+def closeness(distances: jax.Array, cfg: Config) -> jax.Array:
+    return jnp.maximum(0.0, 1.0 - distances / cfg.score_range)
+
+
+def default_score(positions: jax.Array, landmark_x: jax.Array, colour: jax.Array, cfg: Config) -> jax.Array:
+    """Mean closeness to the target, counting 0 at steps where a wrong landmark is nearer. From 0 to 1."""
+    distances = landmark_distances(positions, landmark_x, cfg)
     to_target = distances[:, colour]
     wrong_nearer = (distances < to_target[:, None]).any(axis=1)
-    return jnp.where(wrong_nearer, 0.0, jnp.maximum(0.0, 1.0 - to_target / cfg.score_range)).mean()
+    return jnp.where(wrong_nearer, 0.0, closeness(to_target, cfg)).mean()
+
+
+def contrast_score(positions: jax.Array, landmark_x: jax.Array, colour: jax.Array, cfg: Config) -> jax.Array:
+    """Mean of closeness to the target minus contrast_weight * closeness to the closest wrong landmark.
+    From -contrast_weight to 1."""
+    near = closeness(landmark_distances(positions, landmark_x, cfg), cfg)
+    wrong = jnp.arange(landmark_x.size) != colour
+    return (near[:, colour] - cfg.contrast_weight * jnp.where(wrong, near, 0.0).max(axis=1)).mean()
+
+
+SCORES = {"default": default_score, "contrast": contrast_score}
+
+
+def score(positions: jax.Array, landmark_x: jax.Array, colour: jax.Array, cfg: Config) -> jax.Array:
+    return SCORES[cfg.score_mode](positions, landmark_x, colour, cfg)
 
 
 def success(positions: jax.Array, landmark_x: jax.Array, colour: jax.Array, cfg: Config) -> jax.Array:
@@ -21,7 +45,7 @@ def success(positions: jax.Array, landmark_x: jax.Array, colour: jax.Array, cfg:
 
 
 def evaluate(genome: jax.Array, layouts: jax.Array, cfg: Config, hide_colour: bool = False):
-    """Scores and successes, each shape (n_layouts, n_world)."""
+    """Scores, successes and default-mode scores, each shape (n_layouts, n_world)."""
     positions = all_trials(genome, layouts, cfg, hide_colour, last=cfg.score_steps)
     colours = jnp.arange(cfg.n_world)
 
@@ -29,11 +53,13 @@ def evaluate(genome: jax.Array, layouts: jax.Array, cfg: Config, hide_colour: bo
         per_colour = jax.vmap(lambda p, c, x: fn(p, x, c, cfg), (0, 0, None))
         return jax.vmap(per_colour, (0, None, 0))(positions, colours, layouts)
 
-    return grid(score), grid(success)
+    return grid(score), grid(success), grid(default_score)
 
 
-def fitness(genome: jax.Array, layouts: jax.Array, cfg: Config) -> jax.Array:
-    return evaluate(genome, layouts, cfg)[0].mean()
+def fitness(genome: jax.Array, layouts: jax.Array, cfg: Config) -> tuple[jax.Array, jax.Array]:
+    """The fitness that evolution selects on, and the mean default-mode score, which is comparable across settings."""
+    scores, _, plain = evaluate(genome, layouts, cfg)
+    return scores.mean() + cfg.worst_weight * scores.mean(axis=0).min(), plain.mean()
 
 
 def heldout_success(genome: jax.Array, cfg: Config, hide_colour: bool = False) -> list[float]:

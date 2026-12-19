@@ -22,6 +22,9 @@ class Config:
     # Scoring
     score_range: float = 0.5
     success_radius: float = 0.1
+    score_mode: str = "default"  # "default" or "contrast"
+    contrast_weight: float = 0.25  # in the contrast score, the weight on closeness to the closest wrong landmark
+    worst_weight: float = 0.0  # fitness = mean score + worst_weight * the worst colour's mean score
 
     # Network
     n_extra: int = 0  # neurons without a sensor, after the proximity neuron

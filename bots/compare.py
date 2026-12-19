@@ -3,7 +3,8 @@
 Add /g8000 to a folder to keep only its runs with 8000 generations, e.g. 3col/n6/pair_fullinput_plastic/g8000.
 
 Top: held-out success on each seed's worse colour, one column per results folder.
-Bottom: best training fitness over generations, one panel per folder, one line per seed."""
+Bottom: best training score over generations with the default scoring, so runs with --score or --worst-weight
+compare fairly; one panel per folder, one line per seed."""
 
 import argparse
 import json
@@ -24,10 +25,12 @@ def worst_colour(folder: str) -> np.ndarray:
     return np.array([min(r["success"]) for r in runs])
 
 
-def best_fitness(folder: str) -> np.ndarray:
+def best_score(folder: str) -> np.ndarray:
+    """Best default-mode score per generation. Older runs only have best fitness, which used the default scoring."""
     window = np.ones(SMOOTH) / SMOOTH
-    histories = [run / "history.npz" for run in run_dirs(folder)]
-    return np.stack([np.convolve(np.load(p)["best"], window, mode="valid") for p in histories])
+    histories = [np.load(run / "history.npz") for run in run_dirs(folder)]
+    best = [h["best_plain"] if "best_plain" in h.files else h["best"] for h in histories]
+    return np.stack([np.convolve(b, window, mode="valid") for b in best])
 
 
 def plot_success(ax, folders: list[str]):
@@ -45,7 +48,7 @@ def plot_success(ax, folders: list[str]):
 
 
 def plot_fitness(ax, folder: str):
-    best = best_fitness(folder)
+    best = best_score(folder)
     gens = np.arange(best.shape[1]) + SMOOTH
     for seed in best:
         ax.plot(gens, seed, color=BLUE, lw=0.8, alpha=0.35)
@@ -61,7 +64,7 @@ def main(folders: list[str], out: str):
     plot_success(axes["success"], folders)
     for folder in folders:
         plot_fitness(axes[folder], folder)
-    axes[folders[0]].set_ylabel(f"best training fitness\n(seeds thin, median black, {SMOOTH}-gen mean)")
+    axes[folders[0]].set_ylabel(f"best training score, default scoring\n(seeds thin, median black, {SMOOTH}-gen mean)")
     for ax in axes.values():
         ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()

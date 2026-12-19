@@ -37,6 +37,13 @@ dt = 0.01. The signal check repeats the test with the signaller's colour inputs 
 | `--centre` | starting biases are centre-crossing, theta_i = -sum_j w_ji / 2 |
 | `--evolver cma` | CMA-ES instead of the genetic algorithm: one search distribution per seed, starting at gene 0 with step size 0.5, that learns its own step size and which genes to change together. Not with `--init`, `--centre` or `--curriculum` |
 | `--curriculum 1500` | 3 colours only: the first 1500 generations have only red and green in the world, then all 3. At the switch the blue input weights are set to 0. The best genome after stage 1 is saved in `stage1/` |
+| `--score contrast` | at each scored step, closeness to the target minus 0.25 × closeness to the closest wrong landmark, with closeness = max(0, 1 - d / 0.5); from -0.25 to 1 |
+| `--contrast-weight 0.5` | with `--score contrast`: the weight on the closest wrong landmark (default 0.25). With 3 colours, stopping at a random landmark scores better than not moving for weights up to about 0.57 |
+| `--worst-weight 1` | fitness = mean score over all trials + 1 × the mean score of the worst colour |
+
+Held-out success is measured the same way with `--score` or `--worst-weight`, but training fitness is on a different scale, so
+`history.npz` also records each generation's best and mean score with the default scoring (`best_plain`, `mean_plain`),
+and `compare.py` plots those.
 
 Runs are saved to `results/<colours>col/n<neurons>/<options>/s<seed>_g<generations>/`, e.g.
 `results/2col/n5/pair_fullinput/s0_g5000/`. Runs with no options go in `base/`.
@@ -54,7 +61,7 @@ On Colab, in a new notebook:
 ```
 
 `summarize.py` prints held-out success per seed and colour for one results folder. `compare.py` plots, for several folders side
-by side, the held-out success on each seed's worse colour and the training fitness of every seed, saved under `results/`.
+by side, the held-out success on each seed's worse colour and the training score of every seed, saved under `results/`.
 For either, end a folder with `/g8000` to use only its runs with 8000 generations, e.g. `3col/n6/pair_fullinput_plastic/g8000`.
 
 After `git pull` in the same session, clear the cached modules before the next `%run`:
