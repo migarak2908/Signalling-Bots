@@ -73,7 +73,7 @@ def ask(key: jax.Array, state: State, cfg: Config) -> jax.Array:
     return jnp.clip(jnp.vstack([state.mean, samples]), -1.0, 1.0)
 
 
-def tell(key: jax.Array, state: State, pop: jax.Array, scores: jax.Array, cfg: Config) -> State:
+def tell(key: jax.Array, state: State, pop: jax.Array, scores: jax.Array, cfg: Config, cases=None) -> State:
     s = settings(cfg)
     n = cfg.genome_size
     best = jnp.argsort(-scores[1:])[: len(s.weights)]

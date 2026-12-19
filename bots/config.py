@@ -43,7 +43,8 @@ class Config:
     generations: int = 5000
     layouts_per_order: int = 10
     init_range: float = 1.0  # starting weight, bias and input weight genes are drawn from [-init_range, init_range]
-    evolver: str = "ga"  # "ga" or "cma"
+    evolver: str = "ga"  # "ga", "cma" or "lexicase"
+    lexicase_epsilon: float | None = None  # a fixed epsilon for every trial; None means each trial's median absolute deviation
     cma_sigma: float = 0.5  # CMA-ES starting step size; genes start around 0 with about the GA's starting spread
     centre: bool = False  # starting biases are centre-crossing: theta_i = -sum_j w_ji / 2
     curriculum: int = 0  # generations with only 2 colours in the world, before the rest with all n_colours

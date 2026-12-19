@@ -9,7 +9,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from bots import cma, ga
+from bots import cma, ga, lexicase
 from bots.config import Config
 from bots.ctrnn import split_genome, unpack
 from bots.env import training_layouts
@@ -26,7 +26,7 @@ def silence_input(pops: jax.Array, k: int, cfg: Config) -> jax.Array:
     return agents.at[..., g].set(weights.reshape(*agents.shape[:-1], -1)).reshape(pops.shape)
 
 
-EVOLVERS = {"ga": ga, "cma": cma}  # each has init, ask, tell and best
+EVOLVERS = {"ga": ga, "cma": cma, "lexicase": lexicase}  # each has init, ask, tell and best
 
 
 def start(seeds: list[int], cfg: Config) -> tuple[jax.Array, jax.Array]:
@@ -48,8 +48,8 @@ def evolve(cfg: Config, keys: jax.Array, states, log_every: int = 50):
         key, layout_key, evolver_key = jax.random.split(key, 3)
         pop = evolver.ask(evolver_key, state, cfg)
         layouts = training_layouts(layout_key, cfg)
-        scores, plain = jax.vmap(lambda g: fitness(g, layouts, cfg))(pop)
-        return key, evolver.tell(evolver_key, state, pop, scores, cfg), scores, plain
+        scores, plain, cases = jax.vmap(lambda g: fitness(g, layouts, cfg))(pop)
+        return key, evolver.tell(evolver_key, state, pop, scores, cfg, cases=cases), scores, plain
 
     print("compiling...", flush=True)
     step = jax.jit(jax.vmap(generation)).lower(keys, states).compile()
@@ -104,7 +104,8 @@ def run_folder(cfg: Config) -> str:
         f"init{cfg.init_range:g}": cfg.init_range != 1.0,
         "centre": cfg.centre,
         f"curric{cfg.curriculum}": cfg.curriculum > 0,
-        "cma": cfg.evolver == "cma",
+        cfg.evolver: cfg.evolver != "ga",
+        f"eps{cfg.lexicase_epsilon}": cfg.lexicase_epsilon is not None,
         f"contrast{cfg.contrast_weight:g}": cfg.score_mode == "contrast",
         f"worst{cfg.worst_weight:g}": cfg.worst_weight > 0,
     }
@@ -148,6 +149,7 @@ if __name__ == "__main__":
     parser.add_argument("--centre", action="store_true")
     parser.add_argument("--curriculum", type=int, default=0)
     parser.add_argument("--evolver", choices=list(EVOLVERS), default=Config.evolver)
+    parser.add_argument("--lexicase-epsilon", type=float, default=Config.lexicase_epsilon)
     parser.add_argument("--score", choices=list(SCORES), default=Config.score_mode)
     parser.add_argument("--contrast-weight", type=float, default=Config.contrast_weight)
     parser.add_argument("--worst-weight", type=float, default=Config.worst_weight)
@@ -160,6 +162,8 @@ if __name__ == "__main__":
         parser.error("--curriculum needs --colours 3 and fewer generations than --generations")
     if args.evolver == "cma" and (args.init != Config.init_range or args.centre or args.curriculum):
         parser.error("--evolver cma starts from its own distribution and can't use --init, --centre or --curriculum")
+    if args.lexicase_epsilon is not None and (args.evolver != "lexicase" or args.lexicase_epsilon < 0):
+        parser.error("--lexicase-epsilon needs --evolver lexicase and can't be negative")
     if args.contrast_weight != Config.contrast_weight and args.score != "contrast":
         parser.error("--contrast-weight needs --score contrast")
     if args.contrast_weight < 0 or args.worst_weight < 0:
@@ -175,6 +179,7 @@ if __name__ == "__main__":
         centre=args.centre,
         curriculum=args.curriculum,
         evolver=args.evolver,
+        lexicase_epsilon=args.lexicase_epsilon,
         score_mode=args.score,
         contrast_weight=args.contrast_weight,
         worst_weight=args.worst_weight,

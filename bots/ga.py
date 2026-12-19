@@ -40,7 +40,7 @@ def ask(key: jax.Array, pop: jax.Array, cfg: Config) -> jax.Array:
     return pop
 
 
-def tell(key: jax.Array, pop: jax.Array, scored: jax.Array, scores: jax.Array, cfg: Config) -> jax.Array:
+def tell(key: jax.Array, pop: jax.Array, scored: jax.Array, scores: jax.Array, cfg: Config, cases=None) -> jax.Array:
     return next_generation(key, scored, scores, cfg)
 
 

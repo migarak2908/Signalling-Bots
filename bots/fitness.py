@@ -56,11 +56,12 @@ def evaluate(genome: jax.Array, layouts: jax.Array, cfg: Config, hide_colour: bo
     return grid(score), grid(success), grid(default_score)
 
 
-def fitness(genome: jax.Array, layouts: jax.Array, cfg: Config) -> tuple[jax.Array, jax.Array]:
-    """The fitness that evolution selects on, and the mean default-mode score, which is comparable across settings."""
+def fitness(genome: jax.Array, layouts: jax.Array, cfg: Config) -> tuple[jax.Array, jax.Array, jax.Array]:
+    """The fitness that evolution selects on, the mean default-mode score, which is comparable across settings,
+    and the score of every trial (the cases for lexicase selection)."""
     scores, _, plain = evaluate(genome, layouts, cfg)
     w = cfg.worst_weight
-    return (scores.mean() + w * scores.mean(axis=0).min()) / (1 + w), plain.mean()
+    return (scores.mean() + w * scores.mean(axis=0).min()) / (1 + w), plain.mean(), scores.ravel()
 
 
 def heldout_success(genome: jax.Array, cfg: Config, hide_colour: bool = False) -> list[float]:

@@ -36,6 +36,8 @@ dt = 0.01. The signal check repeats the test with the signaller's colour inputs 
 | `--init 0.3` | starting weight, bias and input weight genes drawn from [-0.3, 0.3]; time constants keep the full range |
 | `--centre` | starting biases are centre-crossing, theta_i = -sum_j w_ji / 2 |
 | `--evolver cma` | CMA-ES instead of the genetic algorithm: one search distribution per seed, starting at gene 0 with step size 0.5, that learns its own step size and which genes to change together. Not with `--init`, `--centre` or `--curriculum` |
+| `--evolver lexicase` | epsilon-lexicase selection instead of truncation: each parent is picked by going through the trials in a random order and keeping only the genomes within epsilon of the best still in the running, so genomes that do well on different trials can all be parents. The best genome by fitness is kept, and children are mutated as in the GA. Epsilon is each trial's median absolute deviation over the population |
+| `--lexicase-epsilon 0.05` | with `--evolver lexicase`: one fixed epsilon for every trial |
 | `--curriculum 1500` | 3 colours only: the first 1500 generations have only red and green in the world, then all 3. At the switch the blue input weights are set to 0. The best genome after stage 1 is saved in `stage1/` |
 | `--score contrast` | at each scored step, closeness to the target minus 0.25 × closeness to the closest wrong landmark, with closeness = max(0, 1 - d / 0.5); from -0.25 to 1 |
 | `--contrast-weight 0.5` | with `--score contrast`: the weight on the closest wrong landmark (default 0.25). With 3 colours, stopping at a random landmark scores better than not moving for weights up to about 0.57 |
