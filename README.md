@@ -39,11 +39,11 @@ dt = 0.01. The signal check repeats the test with the signaller's colour inputs 
 | `--curriculum 1500` | 3 colours only: the first 1500 generations have only red and green in the world, then all 3. At the switch the blue input weights are set to 0. The best genome after stage 1 is saved in `stage1/` |
 | `--score contrast` | at each scored step, closeness to the target minus 0.25 × closeness to the closest wrong landmark, with closeness = max(0, 1 - d / 0.5); from -0.25 to 1 |
 | `--contrast-weight 0.5` | with `--score contrast`: the weight on the closest wrong landmark (default 0.25). With 3 colours, stopping at a random landmark scores better than not moving for weights up to about 0.57 |
-| `--worst-weight 1` | fitness = mean score over all trials + 1 × the mean score of the worst colour |
+| `--worst-weight 1` | fitness = (mean score over all trials + 1 × the mean score of the worst colour) / 2, so it stays on the score's scale |
 
-Held-out success is measured the same way with `--score` or `--worst-weight`, but training fitness is on a different scale, so
-`history.npz` also records each generation's best and mean score with the default scoring (`best_plain`, `mean_plain`),
-and `compare.py` plots those.
+Held-out success is measured the same way with `--score` or `--worst-weight`, but training fitness means something
+different, so `history.npz` also records each generation's best and mean score with the default scoring (`best_plain`,
+`mean_plain`), and `compare.py` plots those.
 
 Runs are saved to `results/<colours>col/n<neurons>/<options>/s<seed>_g<generations>/`, e.g.
 `results/2col/n5/pair_fullinput/s0_g5000/`. Runs with no options go in `base/`.

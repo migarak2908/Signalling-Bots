@@ -59,7 +59,8 @@ def evaluate(genome: jax.Array, layouts: jax.Array, cfg: Config, hide_colour: bo
 def fitness(genome: jax.Array, layouts: jax.Array, cfg: Config) -> tuple[jax.Array, jax.Array]:
     """The fitness that evolution selects on, and the mean default-mode score, which is comparable across settings."""
     scores, _, plain = evaluate(genome, layouts, cfg)
-    return scores.mean() + cfg.worst_weight * scores.mean(axis=0).min(), plain.mean()
+    w = cfg.worst_weight
+    return (scores.mean() + w * scores.mean(axis=0).min()) / (1 + w), plain.mean()
 
 
 def heldout_success(genome: jax.Array, cfg: Config, hide_colour: bool = False) -> list[float]:

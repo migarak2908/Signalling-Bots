@@ -17,7 +17,7 @@ def plot_fitness(out: Path, history: dict):
     ax.plot(gens, history["best"], color="black", lw=0.8, label="best")
     ax.plot(gens, history["mean"], color="grey", lw=0.8, label="mean")
     ax.set_xlim(0, gens[-1])
-    ax.set_ylim(min(0, history["mean"].min()), max(1, history["best"].max()))  # contrast goes below 0, worst weight above 1
+    ax.set_ylim(min(0, history["mean"].min()), 1)  # the contrast score goes below 0
     ax.set_xlabel("generation")
     ax.set_ylabel("fitness")
     ax.set_title(f"{out.parent.name}/{out.name}", loc="left")
