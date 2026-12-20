@@ -66,6 +66,11 @@ def init(key: jax.Array, cfg: Config) -> State:
     return State(zeros, jnp.asarray(cfg.cma_sigma), jnp.eye(n), zeros, zeros, jnp.asarray(0))
 
 
+def around(key: jax.Array, genome: jax.Array, cfg: Config) -> State:
+    """A starting search centred on the genome, with the GA's mutation size as the step size."""
+    return init(key, cfg)._replace(mean=genome, sigma=jnp.asarray(cfg.mutation_std))
+
+
 def ask(key: jax.Array, state: State, cfg: Config) -> jax.Array:
     vecs, d = eig(state.cov)
     z = jax.random.normal(key, (cfg.pop_size - 1, cfg.genome_size))

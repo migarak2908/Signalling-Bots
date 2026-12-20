@@ -15,6 +15,7 @@ from bots.ctrnn import split_genome, unpack
 from bots.env import training_layouts
 from bots.fitness import SCORES, fitness, heldout_results
 from bots.plots import plot_fitness, plot_trajectories
+from bots.summarize import run_dirs, seed_of
 
 
 def silence_input(pops: jax.Array, k: int, cfg: Config) -> jax.Array:
@@ -26,17 +27,46 @@ def silence_input(pops: jax.Array, k: int, cfg: Config) -> jax.Array:
     return agents.at[..., g].set(weights.reshape(*agents.shape[:-1], -1)).reshape(pops.shape)
 
 
-EVOLVERS = {"ga": ga, "cma": cma, "lexicase": lexicase}  # each has init, ask, tell and best
+EVOLVERS = {"ga": ga, "cma": cma, "lexicase": lexicase}  # each has init, around, ask, tell and best
+NETWORK = ["n_colours", "n_extra", "motor", "full_input", "motor_input", "plastic"]  # options that set the genome layout
+
+
+def start_genomes(cfg: Config, seeds: list[int]) -> jax.Array:
+    """Each seed's starting genome: the best genome of the run cfg.start_from, or, if it's a folder of runs, of the
+    run with the same seed."""
+    folder = Path("results", cfg.start_from)
+    if (folder / "best_genome.npy").exists():
+        runs = [folder] * len(seeds)
+    else:
+        listed = run_dirs(cfg.start_from)
+        found = {seed_of(run): run for run in listed}
+        if len(found) < len(listed):
+            raise ValueError(f"{folder} has runs of different lengths: end it with /g<generations>")
+        missing = [seed for seed in seeds if seed not in found]
+        if missing:
+            raise ValueError(f"{folder} has no runs for seeds {missing}")
+        runs = [found[seed] for seed in seeds]
+    for run in runs:
+        saved = json.loads((run / "config.json").read_text())
+        different = [name for name in NETWORK if saved.get(name, getattr(Config, name)) != getattr(cfg, name)]
+        if different:
+            raise ValueError(f"{run} has a different network: {', '.join(different)}")
+    return jnp.array(np.stack([np.load(run / "best_genome.npy") for run in runs]))
 
 
 def start(seeds: list[int], cfg: Config) -> tuple[jax.Array, jax.Array]:
-    """A random key and a starting evolver state for each seed."""
+    """A random key and a starting evolver state for each seed: from scratch, or around cfg.start_from's genomes."""
+    evolver = EVOLVERS[cfg.evolver]
 
-    def one(seed):
+    def one(seed, genome=None):
         key, init_key = jax.random.split(jax.random.key(seed))
-        return key, EVOLVERS[cfg.evolver].init(init_key, cfg)
+        if genome is None:
+            return key, evolver.init(init_key, cfg)
+        return key, evolver.around(init_key, genome, cfg)
 
-    return jax.vmap(one)(jnp.array(seeds))
+    if cfg.start_from is None:
+        return jax.vmap(one)(jnp.array(seeds))
+    return jax.vmap(one)(jnp.array(seeds), start_genomes(cfg, seeds))
 
 
 def evolve(cfg: Config, keys: jax.Array, states, log_every: int = 50):
@@ -111,6 +141,8 @@ def run_folder(cfg: Config) -> str:
         f"window{cfg.score_time:g}": cfg.score_time != 2.0,
     }
     names = [name for name, on in options.items() if on]
+    if cfg.start_from:
+        names.append("from-" + "-".join(Path(cfg.start_from).parts[2:]))
     return f"{cfg.n_colours}col/n{cfg.n_neurons}/" + ("_".join(names) or "base")
 
 
@@ -149,6 +181,7 @@ if __name__ == "__main__":
     parser.add_argument("--init", type=float, default=Config.init_range)
     parser.add_argument("--centre", action="store_true")
     parser.add_argument("--curriculum", type=int, default=0)
+    parser.add_argument("--start-from", default=Config.start_from)
     parser.add_argument("--evolver", choices=list(EVOLVERS), default=Config.evolver)
     parser.add_argument("--lexicase-epsilon", type=float, default=Config.lexicase_epsilon)
     parser.add_argument("--score", choices=list(SCORES), default=Config.score_mode)
@@ -164,6 +197,8 @@ if __name__ == "__main__":
         parser.error("--curriculum needs --colours 3 and fewer generations than --generations")
     if args.evolver == "cma" and (args.init != Config.init_range or args.centre or args.curriculum):
         parser.error("--evolver cma starts from its own distribution and can't use --init, --centre or --curriculum")
+    if args.start_from and (args.init != Config.init_range or args.centre or args.curriculum):
+        parser.error("--start-from starts from saved genomes and can't use --init, --centre or --curriculum")
     if args.lexicase_epsilon is not None and (args.evolver != "lexicase" or args.lexicase_epsilon < 0):
         parser.error("--lexicase-epsilon needs --evolver lexicase and can't be negative")
     if args.contrast_weight != Config.contrast_weight and args.score != "contrast":
@@ -182,6 +217,7 @@ if __name__ == "__main__":
         init_range=args.init,
         centre=args.centre,
         curriculum=args.curriculum,
+        start_from=args.start_from,
         evolver=args.evolver,
         lexicase_epsilon=args.lexicase_epsilon,
         score_mode=args.score,

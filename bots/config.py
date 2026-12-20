@@ -48,6 +48,7 @@ class Config:
     cma_sigma: float = 0.5  # CMA-ES starting step size; genes start around 0 with about the GA's starting spread
     centre: bool = False  # starting biases are centre-crossing: theta_i = -sum_j w_ji / 2
     curriculum: int = 0  # generations with only 2 colours in the world, before the rest with all n_colours
+    start_from: str | None = None  # under results/: a run whose best genome every seed starts from, or a folder of runs
 
     # Testing
     test_layouts: int = 100

@@ -36,6 +36,12 @@ def next_generation(key: jax.Array, pop: jax.Array, scores: jax.Array, cfg: Conf
 init = initial_population
 
 
+def around(key: jax.Array, genome: jax.Array, cfg: Config) -> jax.Array:
+    """A starting population of the genome and pop_size - 1 mutated copies of it."""
+    children = genome + cfg.mutation_std * jax.random.normal(key, (cfg.pop_size - 1, genome.size))
+    return jnp.concatenate([genome[None], jnp.clip(children, -1.0, 1.0)])
+
+
 def ask(key: jax.Array, pop: jax.Array, cfg: Config) -> jax.Array:
     return pop
 

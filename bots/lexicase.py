@@ -9,6 +9,7 @@ from bots import ga
 from bots.config import Config
 
 init = ga.initial_population
+around = ga.around
 ask = ga.ask
 best = ga.best
 
