@@ -108,6 +108,7 @@ def run_folder(cfg: Config) -> str:
         f"eps{cfg.lexicase_epsilon}": cfg.lexicase_epsilon is not None,
         f"contrast{cfg.contrast_weight:g}": cfg.score_mode == "contrast",
         f"worst{cfg.worst_weight:g}": cfg.worst_weight > 0,
+        f"window{cfg.score_time:g}": cfg.score_time != 2.0,
     }
     names = [name for name, on in options.items() if on]
     return f"{cfg.n_colours}col/n{cfg.n_neurons}/" + ("_".join(names) or "base")
@@ -153,6 +154,7 @@ if __name__ == "__main__":
     parser.add_argument("--score", choices=list(SCORES), default=Config.score_mode)
     parser.add_argument("--contrast-weight", type=float, default=Config.contrast_weight)
     parser.add_argument("--worst-weight", type=float, default=Config.worst_weight)
+    parser.add_argument("--score-time", type=float, default=Config.score_time)
     parser.add_argument("--seeds", type=int, nargs="+", default=[0])
     parser.add_argument("--generations", type=int, default=Config.generations)
     args = parser.parse_args()
@@ -168,6 +170,8 @@ if __name__ == "__main__":
         parser.error("--contrast-weight needs --score contrast")
     if args.contrast_weight < 0 or args.worst_weight < 0:
         parser.error("--contrast-weight and --worst-weight can't be negative")
+    if not Config.dt <= args.score_time <= Config.trial_time:
+        parser.error(f"--score-time must be between {Config.dt:g} and {Config.trial_time:g}")
     cfg = Config(
         n_colours=args.colours,
         n_extra=args.extra,
@@ -183,6 +187,7 @@ if __name__ == "__main__":
         score_mode=args.score,
         contrast_weight=args.contrast_weight,
         worst_weight=args.worst_weight,
+        score_time=args.score_time,
         generations=args.generations,
     )
     main(cfg, args.seeds)

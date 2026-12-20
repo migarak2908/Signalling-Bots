@@ -16,7 +16,7 @@ class Config:
     # Time
     dt: float = 0.1
     trial_time: float = 30.0
-    score_time: float = 2.0
+    score_time: float = 2.0  # the last score_time time units of each trial are scored
     unroll: int = 10  # steps per loop iteration, only affects speed
 
     # Scoring
